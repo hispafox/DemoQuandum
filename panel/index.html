@@ -99,8 +99,9 @@ $("run").onchange=e=>{run=e.target.value;auto=false;live=true;play=false;draw()}
 let visto=0,falla=false;
 function recibir(d){visto=d.actualizado;falla=false;ready=true;datos=d.ejecuciones;runs();if(live)draw();aviso()}
 window.recibir=recibir;
-function aviso(){const s=Date.now()/1000-visto,m=!visto?(falla?"No hay datos. Ejecuta panel.py y la página se actualizará sola.":""):s>15?`Datos parados desde las ${H(visto)}. Para verlo en directo, ejecuta panel.py.`:"";
- $("aviso").textContent=m;$("aviso").hidden=!m;if(!visto&&falla){$("h").textContent="Esperando datos"}}
+function aviso(){const e=datos.find(x=>x.id===run),u=e&&!e.fin?Date.now()/1000-e.eventos.at(-1)[0]:0,
+ m=!visto&&falla?"Las sesiones aparecerán aquí solas cuando trabaje el orquestador.":u>900?`Sin actividad desde hace ${D(u)}. Es posible que esta ejecución se haya interrumpido.`:"";
+ $("aviso").textContent=m;$("aviso").hidden=!m;if(!visto&&falla)$("h").textContent="Todavía no hay sesiones"}
 function pedir(){const s=document.createElement("script");s.src="estado.js?"+Date.now();s.onload=()=>s.remove();s.onerror=()=>{s.remove();falla=true;aviso()};document.head.append(s)}
 pedir();setInterval(pedir,2000);setInterval(()=>{if(live)draw();aviso()},1000);
 }</script></body></html>

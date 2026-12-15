@@ -1,24 +1,21 @@
 # Panel de agentes
 
-Muestra en directo qué hace cada agente del proyecto: quién trabaja, en qué intento va, los veredictos y cada acción. Solo observa; no controla a los agentes.
+Muestra qué hace cada agente del proyecto: quién trabaja, en qué intento va, los veredictos y cada acción. Solo observa; no controla a los agentes.
 
-1. En la carpeta del proyecto, ejecuta `python panel/panel.py` y déjalo abierto. Se detiene con Ctrl+C.
-2. Abre `panel/index.html` en el navegador.
-
-`panel.py` lee los registros que Claude Code guarda en `~/.claude/projects` y escribe `estado.json` cada dos segundos. `estado.js` contiene los mismos datos: es la copia que lee la página, porque un navegador no deja que una página abierta desde el disco lea un JSON.
+**Abre `panel/index.html` en el navegador.** No hay que arrancar ni instalar nada: se actualiza solo mientras trabaja el orquestador y, el resto del tiempo, muestra las sesiones guardadas.
 
 ## Sesiones guardadas
 
-Cada vez que el orquestador termina, su sesión se guarda en `panel/sesiones/` con la fecha y las tareas en el nombre, por ejemplo `20261215-161931-T-01.json`. Incluye qué tareas se hicieron, cuántos intentos necesitaron, los veredictos y todas las acciones. Elígela en la lista de la página y pulsa «Reproducir».
+Cada ejecución del orquestador queda en `panel/sesiones/`, con la fecha y las tareas en el nombre, por ejemplo `20261215-161931-T-01.json`. Incluye qué tareas se hicieron, cuántos intentos necesitaron, los veredictos y todas las acciones. Elígela en la lista de la página y pulsa «Reproducir».
 
-Solo se guarda si `panel.py` se ejecuta antes de que Claude Code borre sus registros.
+## Cómo funciona
 
-## Detalles
+Los hooks de `.claude/settings.json` hacen que Claude Code ejecute `panel.ps1` cada vez que un agente empieza, actúa o termina. El script guarda la sesión y reúne todas en `estado.js`, que es lo que lee la página: un navegador no deja que una página abierta desde el disco lea un JSON.
 
-Los datos, incluidas las sesiones, no se suben al repositorio.
+- Solo se registra lo que hace el orquestador y los agentes que él lanza.
+- Se guardan nombres de archivo, mensajes de commit y descripciones de las acciones, nunca contenido ni comandos.
+- Las sesiones se quedan en tu equipo: no se suben al repositorio.
+- Funciona en Windows. Claude Code solo ejecuta los hooks si has aceptado confiar en la carpeta.
+- Si algo falla, los agentes siguen trabajando y el error queda en `panel/errores.log`.
 
-Solo se guardan nombres de archivo, mensajes de commit y descripciones de las acciones, nunca contenido ni comandos.
-
-Necesita Python 3.11 o posterior, sin más instalaciones. El formato de los registros es interno de Claude Code: si cambia en una versión futura, habrá que adaptar `panel.py`.
-
-Pruebas: `python -m unittest discover panel`
+Pruebas: `powershell -NoProfile -ExecutionPolicy Bypass -File panel\pruebas.ps1`
