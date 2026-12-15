@@ -32,8 +32,11 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--programador);outlin
 #t{flex:1;accent-color:var(--programador);height:44px}
 #live[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #clock{font-variant-numeric:tabular-nums;white-space:nowrap}
-.row{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;height:36px;border-top:1px solid var(--rule)}
-.row:last-child{border-bottom:1px solid var(--rule)}
+#gantt{--col:120px;position:relative;padding-bottom:24px}
+#ejes{position:absolute;inset:0 0 0 var(--col);pointer-events:none}#ejes i{position:absolute;top:0;bottom:20px;width:1px;background:var(--rule)}
+#ejes small{position:absolute;bottom:0;transform:translateX(-50%);font-size:13px;line-height:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:var(--col) minmax(0,1fr);align-items:center;height:36px;border-top:1px solid var(--rule)}
+.row:last-of-type{border-bottom:1px solid var(--rule)}
 .lane{position:relative;height:18px}.lane span{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px;min-width:3px}
 .ta{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;border-top:1px solid var(--rule)}.ta:last-child{border-bottom:1px solid var(--rule)}
 .ta b{font-weight:800}.ta span{overflow-wrap:anywhere}.ta strong{font-weight:800;text-align:right}
@@ -45,7 +48,7 @@ li.h span{font-weight:800}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px}
 @media(max-width:640px){#map{grid-template-columns:1fr;gap:2px}#map::before{top:30px;bottom:30px;left:31px;right:auto;width:10px;height:auto}
 .st{display:grid;grid-template-columns:72px 1fr;text-align:left;justify-items:start;padding:4px 6px;column-gap:8px}.st i{grid-row:1/3}.st strong{margin:6px 0 0}
-#ctl{flex-wrap:wrap}#t{flex:1 0 100%;order:-1}.row{grid-template-columns:104px minmax(0,1fr)}
+#ctl{flex-wrap:wrap}#t{flex:1 0 100%;order:-1}#gantt{--col:104px}
 li{grid-template-columns:70px 1fr}li span{grid-column:1/3}}
 @media(prefers-reduced-motion:reduce){.st.on i{animation:none}}
 </style></head><body><main>
@@ -62,7 +65,7 @@ N=a=>a[0].toUpperCase()+a.slice(1),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c
 H=t=>new Date(t*1000).toLocaleTimeString("es-ES"),D=s=>s<60?`${Math.round(s)} s`:`${Math.floor(s/60)} min ${Math.round(s%60)} s`;
 let play=false,dur=1,antes=0,datos=[],run="",live=true,at=0,sel="",auto=true,ready=false;
 $("map").innerHTML=A.map(a=>`<button class="st off" id="st-${a}" style="--c:var(--${a})" aria-pressed="false"><i></i><strong>${N(a)}</strong><small></small></button>`).join("");
-$("gantt").innerHTML=A.map(a=>`<div class="row"><span>${N(a)}</span><div class="lane" id="ln-${a}" style="--c:var(--${a})"></div></div>`).join("");
+$("gantt").innerHTML=`<section id="ejes" aria-hidden="true"></section>`+A.map(a=>`<div class="row"><span>${N(a)}</span><div class="lane" id="ln-${a}" style="--c:var(--${a})"></div></div>`).join("");
 function events(){return (datos.find(e=>e.id===run)?.eventos||[]).filter(e=>A.includes(e[1]))}
 function spans(ev,a){const r=[];for(const e of ev)if(e[1]===a){if(e[2]==="inicio")r.push({s:e[0],x:e[3],n:0});else{const l=r.at(-1);if(!l)continue;if(e[2]==="accion"){l.n++;l.last=e[3]}if(e[2]==="fin"){l.e=e[0];l.res=e[3]}}}return r}
 function draw(){
@@ -82,12 +85,18 @@ function draw(){
  $("tareas").innerHTML=(ses.tareas||[]).map(t=>`<div class="ta"><b>${esc(t.id)}</b><span>${esc(t.titulo||"Todavía sin commit")} · ${t.intentos} ${t.intentos===1?"intento":"intentos"}</span><strong style="color:var(--${!t.resultado?"soft":ok(t.resultado)?"verificador":"probador"})">${esc(t.resultado||"En curso")}</strong></div>`).join("")||"Ninguna todavía.";
  $("play").textContent=play?"Pausa":"Reproducir";$("live").textContent=over?"Ir al final":"En directo";
  if(!live)$("t").value=at;dur=Math.max(now-t0,1);
+ ejes(t0,now);
  $("clock").textContent=H(T);if(live)$("t").value=1000;$("live").ariaPressed=live;
  $("now").textContent=`De ${H(t0)} a ${H(now)}. ${over?"Ejecución terminada.":`Último dato recibido hace ${D(Math.max(0,Date.now()/1000-all.at(-1)[0]))}.`} El número de cada estación son sus acciones.`;
  const L=ev.filter(e=>!sel||e[1]===sel),key=[run,sel,L.length].join();
  $("lh").textContent=sel?`Registro del ${sel}`:"Registro";$("all").hidden=!sel;
  if($("log").dataset.k!==key){$("log").dataset.k=key;$("log").innerHTML=L.slice(-300).reverse().map(e=>`<li class="${e[2]==="accion"?"":"h"}" style="--c:var(--${e[1]})"><time>${H(e[0])}</time><b>${N(e[1])}</b><span>${esc({inicio:"Empieza: ",commit:"Commit: "}[e[2]]||"")}${esc(e[3])}</span></li>`).join("")}
 }
+function ejes(t0,now){
+ const w=$("ejes").clientWidth,d=Math.max(now-t0,1),paso=[...(d<180?[15,30]:[]),60,120,300,600,900,1800,3600,7200,14400].find(s=>d/s*64<=w)||28800;
+ let h="";for(let t=Math.ceil(t0/paso)*paso;t<=now;t+=paso){const x=(t-t0)/d;
+  h+=`<i style="left:${x*100}%"></i>`;if(x*w>24&&(1-x)*w>24)h+=`<small style="left:${x*100}%">${new Date(t*1000).toLocaleTimeString("es-ES",paso<60?{}:{hour:"2-digit",minute:"2-digit"})}</small>`}
+ $("ejes").innerHTML=h}
 function runs(){if(auto||!datos.some(e=>e.id===run))run=datos[0]?.id||"";const k=JSON.stringify(datos.map(e=>[e.id,e.tareas]));
  if($("run").dataset.k!==k){$("run").dataset.k=k;$("run").innerHTML=datos.map(e=>`<option value="${esc(e.id)}">${esc(`${new Date(e.inicio*1000).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"})} · ${e.tareas?.map(t=>`${t.id} ${t.resultado||"en curso"}`).join(", ")||e.encargo}`)}</option>`).join("")}$("run").value=run}
 for(const a of A)$("st-"+a).onclick=()=>{sel=sel===a?"":a;draw()};
