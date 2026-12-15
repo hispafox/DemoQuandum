@@ -64,6 +64,7 @@ La aplicación lee la copia que está junto al ejecutable. Una fila añadida en 
 | Falta la hoja `Proyectos` | El nombre de la hoja |
 | Falta una cabecera esperada | El nombre de la columna |
 | Fecha o coste que no es fecha o número, incluidos los escritos como texto | La celda y el valor encontrado |
+| Coste numérico que no cabe en un `decimal` (por ejemplo, 1E+30) | La celda y el valor encontrado |
 | Celda vacía en una fila con datos | La celda y el nombre de la columna (D-02) |
 | Identificador de proyecto repetido | El identificador y la celda. El PRD lo define como único |
 | La hoja no tiene proyectos | "La hoja Proyectos no contiene proyectos" (D-03) |
