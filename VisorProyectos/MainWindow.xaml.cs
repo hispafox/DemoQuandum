@@ -4,8 +4,13 @@ namespace VisorProyectos;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    public MainWindow() : this(App.RutaExcel)
+    {
+    }
+
+    public MainWindow(string rutaExcel)
     {
         InitializeComponent();
+        TablaProyectos.ItemsSource = LectorProyectos.Leer(rutaExcel);
     }
 }

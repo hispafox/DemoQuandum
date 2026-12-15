@@ -3,5 +3,21 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Visor de proyectos" Height="450" Width="800">
     <Grid>
+        <DataGrid x:Name="TablaProyectos"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  CanUserSortColumns="False"
+                  CanUserReorderColumns="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Proyecto" Binding="{Binding Identificador}" />
+                <DataGridTextColumn Header="Producto" Binding="{Binding Producto}" />
+                <DataGridTextColumn Header="Fase" Binding="{Binding Fase}" />
+                <DataGridTextColumn Header="Inicio" Binding="{Binding InicioTexto}" />
+                <DataGridTextColumn Header="Entrega prevista" Binding="{Binding EntregaPrevistaTexto}" />
+                <DataGridTextColumn Header="Coste objetivo (€)" Binding="{Binding CosteObjetivoTexto}" />
+            </DataGrid.Columns>
+        </DataGrid>
     </Grid>
 </Window>
