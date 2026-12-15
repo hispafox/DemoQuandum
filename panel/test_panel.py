@@ -44,6 +44,7 @@ class PanelTest(unittest.TestCase):
                          [("orquestador", None, "Terminado"), ("programador", 1, "Ha terminado"), ("verificador", 1, "NO CUMPLE"),
                           ("programador", 2, "Ha terminado"), ("verificador", 2, "CUMPLE")])
         self.assertEqual(e["estado"], "hecho")
+        self.assertEqual([(t["intentos"], t["resultado"]) for t in e["tareas"]], [(2, "CUMPLE")])
         self.assertIn([t0 + 2, "programador", "accion", "Modifica B.cs"], e["eventos"])
         self.assertEqual([x[3] for x in e["eventos"] if x[2] == "commit"], ["T-01 intento 1"])
 
@@ -53,6 +54,21 @@ class PanelTest(unittest.TestCase):
                     parentAgentId="o", toolUseId="v")
         e, = panel.resumir(self.tmp.name, [])
         self.assertEqual(e["pasos"][1]["resultado"], "NO CUMPLE")
+
+    def test_tareas_con_titulo_y_ultimo_veredicto(self):
+        p = lambda a, e, r=None: {"agente": a, "encargo": e, "resultado": r}
+        t = panel.tareas_de([p("programador", "Desarrollar T-02"), p("verificador", "", "CUMPLE"), p("probador", "", "NO PASA"),
+                             p("programador", "T-03")], ["T-02 intento 1: copiar el Excel", "Otro commit"])
+        self.assertEqual(t, [{"id": "T-02", "titulo": "copiar el Excel", "intentos": 1, "resultado": "NO PASA"},
+                             {"id": "T-03", "titulo": "", "intentos": 1, "resultado": None}])
+
+    def test_una_sesion_terminada_se_conserva_sin_su_registro(self):
+        e = {"id": "o", "inicio": 1, "fin": 9, "tareas": [{"id": "T-02"}], "eventos": [[1, "orquestador", "inicio", ""]]}
+        en_curso = {**e, "id": "x", "inicio": 2, "fin": None}
+        carpeta = os.path.join(self.tmp.name, "sesiones")
+        self.assertEqual(len(panel.conservar([e, en_curso], carpeta)), 2)
+        self.assertEqual(panel.conservar([], carpeta), [e])
+        self.assertTrue(os.listdir(carpeta)[0].endswith("-T-02.json"))
 
     def test_en_curso_con_linea_a_medias_y_sin_filtrar_comandos(self):
         self.agente("o", "orquestador", [linea(0, "user"), linea(1, "assistant", usa("Bash", command="echo secreto"))], resto='{"type":"assi')

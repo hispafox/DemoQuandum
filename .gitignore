@@ -13,4 +13,5 @@ TestResults/
 
 # Datos del panel de agentes
 panel/estado.*
+panel/sesiones/
 __pycache__/

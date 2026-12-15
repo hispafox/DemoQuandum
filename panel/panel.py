@@ -6,6 +6,8 @@ Uso: python panel/panel.py            (se queda vigilando; Ctrl+C para salir)
 Escribe también estado.js, con los mismos datos, porque un navegador no deja que una
 página abierta desde el disco lea un JSON. Solo guarda nombres de archivo, mensajes de
 commit y descripciones de las acciones: nunca contenido ni comandos.
+
+Cada ejecución terminada se conserva en panel/sesiones/, aunque Claude Code borre sus registros.
 """
 import glob, json, os, re, subprocess, sys, time
 from datetime import datetime
@@ -49,6 +51,20 @@ def leer(ruta):
                 yield json.loads(linea)
             except ValueError:
                 pass  # última línea a medio escribir
+
+
+def tareas_de(pasos, commits):
+    """Qué tareas (T-xx) se han desarrollado, con sus intentos y el último veredicto."""
+    titulos = {m[1]: m[2] for s in commits if (m := re.match(r"(T-\d+) intento \d+: (.+)", s))}
+    tareas, actual = {}, None
+    for p in pasos:
+        if p["agente"] == "programador":
+            m = re.search(r"T-\d+", p["encargo"])
+            actual = tareas.setdefault(m[0] if m else "Sin identificar", {"intentos": 0, "resultado": None})
+            actual.update(intentos=actual["intentos"] + 1, resultado=None)
+        elif p["agente"] in ("verificador", "probador") and actual:
+            actual["resultado"] = p["resultado"]
+    return [{"id": i, "titulo": titulos.get(i, ""), **t} for i, t in tareas.items()]
 
 
 def ejecucion(raiz, metas, commits):
@@ -112,11 +128,12 @@ def ejecucion(raiz, metas, commits):
     if fin:
         principal.update(fin=fin, estado="hecho", resultado="Terminado")
         eventos.append([fin, principal["agente"], "fin", "Entrega el informe final"])
-    eventos += [[t, "orquestador", "commit", corto(s)] for t, s in commits if principal["inicio"] <= t <= (fin or t)]
+    propios = [(t, s) for t, s in commits if principal["inicio"] <= t <= (fin or t)]
+    eventos += [[t, "orquestador", "commit", corto(s)] for t, s in propios]
     orden = {"inicio": 0, "fin": 2}
     eventos.sort(key=lambda e: (e[0], orden.get(e[2], 1)))
     return {"id": id_raiz, "encargo": principal["encargo"], "estado": principal["estado"],
-            "inicio": principal["inicio"], "fin": fin, "pasos": pasos, "eventos": eventos}
+            "inicio": principal["inicio"], "fin": fin, "tareas": tareas_de(pasos, [s for _, s in propios]), "pasos": pasos, "eventos": eventos}
 
 
 def resumir(carpeta, commits):
@@ -133,13 +150,31 @@ def resumir(carpeta, commits):
     return sorted((e for e in r if e), key=lambda e: -e["inicio"])
 
 
+def conservar(ejecuciones, carpeta):
+    """Guarda las ejecuciones terminadas y devuelve todas, también las que ya no tienen registro."""
+    os.makedirs(carpeta, exist_ok=True)
+    guardadas = {}
+    for f in glob.glob(os.path.join(carpeta, "*.json")):
+        with open(f, encoding="utf-8") as h:
+            e = json.load(h)
+        guardadas[e["id"]] = e
+    for e in ejecuciones:
+        anterior = guardadas.get(e["id"])
+        if anterior and len(anterior["eventos"]) >= len(e["eventos"]):
+            continue
+        guardadas[e["id"]] = e
+        if e["fin"]:
+            nombre = "-".join([datetime.fromtimestamp(e["inicio"]).strftime("%Y%m%d-%H%M%S"), *(t["id"] for t in e["tareas"])])
+            escribir(os.path.join(carpeta, nombre.replace(" ", "-") + ".json"), json.dumps(e, ensure_ascii=False, indent=1))
+    return sorted(guardadas.values(), key=lambda e: -e["inicio"])
+
+
 def commits_de(repo):
     r = subprocess.run(["git", "-C", repo, "log", "-200", "--format=%ct|%s"], capture_output=True, text=True, encoding="utf-8")
     return [(int(t), s) for t, s in (l.split("|", 1) for l in r.stdout.splitlines())]
 
 
-def guardar(nombre, contenido):
-    ruta = os.path.join(AQUI, nombre)
+def escribir(ruta, contenido):
     with open(ruta + ".tmp", "w", encoding="utf-8") as h:
         h.write(contenido)
     for _ in range(20):
@@ -152,9 +187,9 @@ def guardar(nombre, contenido):
 def main():
     carpeta = carpeta_registros(REPO)
     while True:
-        datos = {"actualizado": int(time.time()), "ejecuciones": resumir(carpeta, commits_de(REPO))}
-        guardar("estado.json", json.dumps(datos, ensure_ascii=False, indent=1))
-        guardar("estado.js", "recibir(" + json.dumps(datos, ensure_ascii=False) + ")")
+        datos = {"actualizado": int(time.time()), "ejecuciones": conservar(resumir(carpeta, commits_de(REPO)), os.path.join(AQUI, "sesiones"))}
+        escribir(os.path.join(AQUI, "estado.json"), json.dumps(datos, ensure_ascii=False, indent=1))
+        escribir(os.path.join(AQUI, "estado.js"), "recibir(" + json.dumps(datos, ensure_ascii=False) + ")")
         if "--una-vez" in sys.argv:
             break
         time.sleep(2)

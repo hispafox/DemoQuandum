@@ -35,6 +35,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--programador);outlin
 .row{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;height:36px;border-top:1px solid var(--rule)}
 .row:last-child{border-bottom:1px solid var(--rule)}
 .lane{position:relative;height:18px}.lane span{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px;min-width:3px}
+.ta{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;border-top:1px solid var(--rule)}.ta:last-child{border-bottom:1px solid var(--rule)}
+.ta b{font-weight:800}.ta span{overflow-wrap:anywhere}.ta strong{font-weight:800;text-align:right}
 #now{font-size:14px;color:var(--soft);margin:8px 0 0}
 ol{list-style:none;margin:0;padding:0;max-height:520px;overflow-y:auto;border-top:3px solid var(--ink)}
 li{display:grid;grid-template-columns:76px 116px minmax(0,1fr);gap:0 12px;padding:9px 0;border-bottom:1px solid var(--rule)}
@@ -50,14 +52,15 @@ li{grid-template-columns:70px 1fr}li span{grid-column:1/3}}
 <header><b>Agentes en directo</b><label>Ejecución <select id="run"></select></label></header>
 <p id="aviso" role="status" hidden></p><h1 id="h">Conectando…</h1><p id="sub"></p>
 <div id="map"></div>
-<div id="ctl"><button id="live" class="b" aria-pressed="true">En directo</button><input id="t" type="range" min="0" max="1000" value="1000" aria-label="Momento de la ejecución"><span id="clock"></span></div>
+<div id="ctl"><button id="play" class="b">Reproducir</button><select id="vel" aria-label="Velocidad"><option value="1">×1</option><option value="10" selected>×10</option><option value="30">×30</option><option value="60">×60</option></select><button id="live" class="b" aria-pressed="true">En directo</button><input id="t" type="range" min="0" max="1000" step="any" value="1000" aria-label="Momento de la ejecución"><span id="clock"></span></div>
+<h2>Tareas de esta sesión</h2><div id="tareas"></div>
 <h2>Cuándo ha trabajado cada uno</h2><div id="gantt"></div><p id="now"></p>
 <div class="top"><h2 id="lh">Registro</h2><button id="all" class="b" hidden>Ver todos</button></div><ol id="log"></ol>
 </main><script>{
 const $=i=>document.getElementById(i),A=["orquestador","analista","planificador","programador","verificador","probador"],
 N=a=>a[0].toUpperCase()+a.slice(1),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),
 H=t=>new Date(t*1000).toLocaleTimeString("es-ES"),D=s=>s<60?`${Math.round(s)} s`:`${Math.floor(s/60)} min ${Math.round(s%60)} s`;
-let datos=[],run="",live=true,at=0,sel="",auto=true,ready=false;
+let play=false,dur=1,antes=0,datos=[],run="",live=true,at=0,sel="",auto=true,ready=false;
 $("map").innerHTML=A.map(a=>`<button class="st off" id="st-${a}" style="--c:var(--${a})" aria-pressed="false"><i></i><strong>${N(a)}</strong><small></small></button>`).join("");
 $("gantt").innerHTML=A.map(a=>`<div class="row"><span>${N(a)}</span><div class="lane" id="ln-${a}" style="--c:var(--${a})"></div></div>`).join("");
 function events(){return (datos.find(e=>e.id===run)?.eventos||[]).filter(e=>A.includes(e[1]))}
@@ -75,18 +78,24 @@ function draw(){
   b.className="st"+(on?" on":l?"":" off");b.ariaPressed=sel===a;b.children[0].textContent=s.reduce((n,x)=>n+x.n,0)||"";
   b.children[2].textContent=on?"Trabajando":!l?"Sin intervenir":!l.e?`Espera al ${kid}`:a==="orquestador"?"Terminado":l.res;
   $("ln-"+a).innerHTML=s.map(x=>{const w=Math.max(now-t0,1);return `<span style="left:${(x.s-t0)/w*100}%;width:${((x.e||T)-x.s)/w*100}%" title="${esc(`${x.x} · ${D((x.e||T)-x.s)}`)}"></span>`}).join("")}
+ const ses=datos.find(e=>e.id===run),ok=r=>/^(CUMPLE|PASA)$/.test(r);
+ $("tareas").innerHTML=(ses.tareas||[]).map(t=>`<div class="ta"><b>${esc(t.id)}</b><span>${esc(t.titulo||"Todavía sin commit")} · ${t.intentos} ${t.intentos===1?"intento":"intentos"}</span><strong style="color:var(--${!t.resultado?"soft":ok(t.resultado)?"verificador":"probador"})">${esc(t.resultado||"En curso")}</strong></div>`).join("")||"Ninguna todavía.";
+ $("play").textContent=play?"Pausa":"Reproducir";$("live").textContent=over?"Ir al final":"En directo";
+ if(!live)$("t").value=at;dur=Math.max(now-t0,1);
  $("clock").textContent=H(T);if(live)$("t").value=1000;$("live").ariaPressed=live;
  $("now").textContent=`De ${H(t0)} a ${H(now)}. ${over?"Ejecución terminada.":`Último dato recibido hace ${D(Math.max(0,Date.now()/1000-all.at(-1)[0]))}.`} El número de cada estación son sus acciones.`;
  const L=ev.filter(e=>!sel||e[1]===sel),key=[run,sel,L.length].join();
  $("lh").textContent=sel?`Registro del ${sel}`:"Registro";$("all").hidden=!sel;
  if($("log").dataset.k!==key){$("log").dataset.k=key;$("log").innerHTML=L.slice(-300).reverse().map(e=>`<li class="${e[2]==="accion"?"":"h"}" style="--c:var(--${e[1]})"><time>${H(e[0])}</time><b>${N(e[1])}</b><span>${esc({inicio:"Empieza: ",commit:"Commit: "}[e[2]]||"")}${esc(e[3])}</span></li>`).join("")}
 }
-function runs(){if(auto||!datos.some(e=>e.id===run))run=datos[0]?.id||"";const k=datos.map(e=>e.id).join();
- if($("run").dataset.k!==k){$("run").dataset.k=k;$("run").innerHTML=datos.map(e=>`<option value="${esc(e.id)}">${esc(`${new Date(e.inicio*1000).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"})} · ${e.encargo}`)}</option>`).join("")}$("run").value=run}
+function runs(){if(auto||!datos.some(e=>e.id===run))run=datos[0]?.id||"";const k=JSON.stringify(datos.map(e=>[e.id,e.tareas]));
+ if($("run").dataset.k!==k){$("run").dataset.k=k;$("run").innerHTML=datos.map(e=>`<option value="${esc(e.id)}">${esc(`${new Date(e.inicio*1000).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"})} · ${e.tareas?.map(t=>`${t.id} ${t.resultado||"en curso"}`).join(", ")||e.encargo}`)}</option>`).join("")}$("run").value=run}
 for(const a of A)$("st-"+a).onclick=()=>{sel=sel===a?"":a;draw()};
-$("all").onclick=()=>{sel="";draw()};$("live").onclick=()=>{live=true;draw()};
-$("t").oninput=e=>{live=false;at=+e.target.value;draw()};
-$("run").onchange=e=>{run=e.target.value;auto=false;live=true;draw()};
+$("all").onclick=()=>{sel="";draw()};$("live").onclick=()=>{live=true;play=false;draw()};
+$("play").onclick=()=>{if(!datos.length)return;play=!play;if(play){if(live||at>=1000)at=0;live=false;antes=performance.now()}draw()};
+setInterval(()=>{if(!play)return;const n=performance.now();at=Math.min(1000,at+(n-antes)/1000*$("vel").value/dur*1000);antes=n;if(at>=1000)play=false;draw()},100);
+$("t").oninput=e=>{live=false;play=false;at=+e.target.value;draw()};
+$("run").onchange=e=>{run=e.target.value;auto=false;live=true;play=false;draw()};
 let visto=0,falla=false;
 function recibir(d){visto=d.actualizado;falla=false;ready=true;datos=d.ejecuciones;runs();if(live)draw();aviso()}
 window.recibir=recibir;
