@@ -1,6 +1,6 @@
 # Análisis: visor de proyectos de ingeniería
 
-15/12/2026 · Analiza el PRD versión 0.3 (15/12/2026). Todavía no hay código.
+15/12/2026 · Analiza el PRD versión 0.3 (15/12/2026).
 
 ## 1. Solución general
 
