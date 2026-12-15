@@ -43,7 +43,7 @@ public class SolucionTests
             proyectos);
     }
 
-    private static string CarpetaSolucion()
+    internal static string CarpetaSolucion()
     {
         var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(carpeta.FullName, "VisorProyectos.slnx")))
