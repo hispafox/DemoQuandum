@@ -104,11 +104,61 @@ public sealed class MainWindowTests : IDisposable
         Assert.Equal(Visibility.Visible, desplazamiento.ComputedVerticalScrollBarVisibility);
     });
 
-    private string CopiarExcelConFilasDeMas(int cantidad, string producto)
+    [Fact]
+    public void SiLaLecturaFuncionaNoSeVeElMensajeDeError() => EnHiloDeInterfaz(() =>
     {
-        var ruta = Path.Combine(carpeta, "copia.xlsx");
-        using var libro = new XLWorkbook(Path.Combine(SolucionTests.CarpetaSolucion(), "docs", "CLING-datos-ejemplo.xlsx"));
-        var hoja = libro.Worksheet("Proyectos");
+        var ventana = new MainWindow();
+
+        Assert.Equal(Visibility.Visible, Disponer(ventana).Visibility);
+        Assert.Equal(Visibility.Collapsed, Mensaje(ventana).Visibility);
+    });
+
+    [Fact]
+    public void SiFaltaElArchivoElMensajeOcupaElLugarDeLaTabla() => EnHiloDeInterfaz(() =>
+        ComprobarMensaje("No se encuentra el archivo de datos", Path.Combine(carpeta, "no existe.xlsx")));
+
+    [Fact]
+    public void ConUnDatoNoValidoElMensajeIndicaLaCelda() => EnHiloDeInterfaz(() =>
+        ComprobarMensaje(
+            "El valor «pendiente» de la celda E4 no es una fecha",
+            CopiarExcel(hoja => hoja.Cell("E4").Value = "pendiente")));
+
+    [Fact]
+    public void SinProyectosSeVeElMensajeYNoUnaTablaVacia() => EnHiloDeInterfaz(() =>
+        ComprobarMensaje(
+            "La hoja Proyectos no contiene proyectos",
+            CopiarExcel(hoja => hoja.Rows(2, 7).Delete())));
+
+    // El lector no prevé las fórmulas que ClosedXML no puede calcular, como una que depende de sí misma.
+    [Fact]
+    public void UnErrorNoPrevistoSeMuestraComoFalloAlLeerElArchivo() => EnHiloDeInterfaz(() =>
+    {
+        var ruta = CopiarExcel(hoja => hoja.Cell("F4").FormulaA1 = "F4+1");
+        var error = Record.Exception(() => LectorProyectos.Leer(ruta));
+        Assert.NotNull(error);
+        Assert.IsNotType<LecturaProyectosException>(error);
+
+        ComprobarMensaje("No se puede leer el archivo de datos", ruta);
+    });
+
+    private static void ComprobarMensaje(string fallo, string ruta)
+    {
+        var ventana = new MainWindow(ruta);
+        var tabla = Disponer(ventana);
+        var mensaje = Mensaje(ventana);
+
+        Assert.Equal($"{fallo}.{Environment.NewLine}Archivo: {ruta}", mensaje.Text);
+        Assert.True(mensaje.IsReadOnly);
+        Assert.Equal(Visibility.Visible, mensaje.Visibility);
+        Assert.Equal(Interior, mensaje.RenderSize);
+        Assert.Equal(Visibility.Collapsed, tabla.Visibility);
+        Assert.Empty(tabla.Items);
+    }
+
+    private static TextBox Mensaje(MainWindow ventana) => (TextBox)ventana.FindName("MensajeError");
+
+    private string CopiarExcelConFilasDeMas(int cantidad, string producto) => CopiarExcel(hoja =>
+    {
         for (var i = 0; i < cantidad; i++)
         {
             XLCellValue[] datos =
@@ -118,7 +168,13 @@ public sealed class MainWindowTests : IDisposable
                 hoja.Cell(8 + i, columna + 1).Value = datos[columna];
             }
         }
+    });
 
+    private string CopiarExcel(Action<IXLWorksheet> cambiar)
+    {
+        var ruta = Path.Combine(carpeta, "copia.xlsx");
+        using var libro = new XLWorkbook(Path.Combine(SolucionTests.CarpetaSolucion(), "docs", "CLING-datos-ejemplo.xlsx"));
+        cambiar(libro.Worksheet("Proyectos"));
         libro.SaveAs(ruta);
         return ruta;
     }

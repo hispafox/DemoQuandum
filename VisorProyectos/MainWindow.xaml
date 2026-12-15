@@ -19,5 +19,13 @@
                 <DataGridTextColumn Header="Coste objetivo (€)" Binding="{Binding CosteObjetivoTexto}" />
             </DataGrid.Columns>
         </DataGrid>
+        <TextBox x:Name="MensajeError"
+                 Visibility="Collapsed"
+                 IsReadOnly="True"
+                 TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto"
+                 BorderThickness="0"
+                 Padding="16"
+                 FontSize="14" />
     </Grid>
 </Window>

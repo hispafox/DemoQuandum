@@ -98,6 +98,16 @@ public sealed class ErroresDeLecturaTests : IDisposable
         ComprobarError($"El valor «{valor}» de la celda {celda} no es {esperado}");
     }
 
+    [Theory]
+    [InlineData(1E+30, "1E+30")]
+    [InlineData(-1E+30, "-1E+30")]
+    public void CosteQueNoCabeEnUnDecimal(double valor, string texto)
+    {
+        CrearExcel(hoja => hoja.Cell("F3").Value = valor);
+
+        ComprobarError($"El valor «{texto}» de la celda F3 está fuera del rango admitido para un coste");
+    }
+
     [Fact]
     public void FechaEnLaColumnaDelCoste()
     {

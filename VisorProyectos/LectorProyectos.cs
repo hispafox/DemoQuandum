@@ -73,7 +73,19 @@ public static class LectorProyectos
         decimal Coste(IXLRow fila)
         {
             var celda = Dato(fila, costeObjetivo);
-            return celda.Value.IsNumber ? (decimal)celda.GetDouble() : throw NoValido(celda, "un número");
+            if (!celda.Value.IsNumber)
+            {
+                throw NoValido(celda, "un número");
+            }
+
+            try
+            {
+                return (decimal)celda.GetDouble();
+            }
+            catch (OverflowException)
+            {
+                throw Error($"El valor «{Texto(celda)}» de la celda {celda.Address} está fuera del rango admitido para un coste");
+            }
         }
 
         LecturaProyectosException NoValido(IXLCell celda, string esperado) =>
