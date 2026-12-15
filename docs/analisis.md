@@ -1,6 +1,6 @@
 # Análisis: visor de proyectos de ingeniería
 
-15/12/2026 · Analiza el PRD versión 0.2 (15/12/2026). Todavía no hay código.
+15/12/2026 · Analiza el PRD versión 0.3 (15/12/2026). Todavía no hay código.
 
 ## 1. Solución general
 
@@ -37,7 +37,7 @@ No hacen falta más capas: hay una ventana, una fuente y ninguna escritura.
 | Filas totalmente vacías, en medio o al final | Se ignoran |
 | Columnas en otro orden, o columnas de más | Se leen las seis esperadas; las demás se ignoran |
 | Fase distinta de las cuatro conocidas | Se muestra tal cual: el PRD no las define como lista cerrada |
-| La hoja solo tiene cabeceras | Pendiente de D-03 |
+| La hoja solo tiene cabeceras | Mensaje de error, en RF-03 (D-03) |
 
 La aplicación lee la copia que está junto al ejecutable. Una fila añadida en `docs` no aparece hasta volver a compilar.
 
@@ -46,16 +46,16 @@ La aplicación lee la copia que está junto al ejecutable. Una fila añadida en 
 
 ### RF-02. Mostrar los proyectos en una tabla
 
-**Cómo.** Un `DataGrid` de solo lectura, sin fila para añadir ni opción de borrar, con seis columnas definidas a mano en el orden de la sección 3 del PRD. Fechas y coste se formatean siempre con la cultura `es-ES`, sea cual sea la configuración de Windows. Las filas siguen el orden del Excel; la ordenación desde la cabecera depende de D-04.
+**Cómo.** Un `DataGrid` de solo lectura, sin fila para añadir ni opción de borrar, con seis columnas definidas a mano en el orden de la sección 3 del PRD. Fechas y coste se formatean siempre con la cultura `es-ES`, sea cual sea la configuración de Windows. Las filas siguen el orden del Excel y la ordenación desde la cabecera está desactivada (D-04).
 
 **Casos límite.** Un coste con más de dos decimales se redondea solo al mostrarlo. Si un texto no cabe o hay más filas que espacio, aparecen barras de desplazamiento.
 
 **Pruebas automáticas.** 05/06/2026 y `18,00 €` se forman bien también con Windows en inglés.
-**En pantalla.** Seis columnas visibles sin desplazarse al abrir, ninguna celda editable y valores iguales, dato a dato, a los del Excel.
+**En pantalla.** Seis columnas visibles sin desplazarse al abrir, ninguna celda editable, sin cambios de orden al pulsar una cabecera y valores iguales, dato a dato, a los del Excel.
 
 ### RF-03. Avisar si no se pueden leer los datos
 
-**Cómo.** El lector comprueba todo antes de devolver nada y se detiene en el primer fallo. La ventana muestra el mensaje en el lugar de la tabla y sigue abierta hasta que el usuario la cierra. Cualquier error no previsto durante la carga se muestra de la misma forma, como fallo al leer el archivo.
+**Cómo.** El lector comprueba todo antes de devolver nada y se detiene en el primer fallo. Un solo dato no válido bloquea toda la lista (D-01). La ventana muestra el mensaje en el lugar de la tabla y sigue abierta hasta que el usuario la cierra. Cualquier error no previsto durante la carga se muestra de la misma forma, como fallo al leer el archivo.
 
 | Fallo | El mensaje indica, además de la ruta del archivo |
 |---|---|
@@ -63,9 +63,10 @@ La aplicación lee la copia que está junto al ejecutable. Una fila añadida en 
 | No se puede abrir (bloqueado, dañado o no es un Excel) | Que no se puede abrir |
 | Falta la hoja `Proyectos` | El nombre de la hoja |
 | Falta una cabecera esperada | El nombre de la columna |
-| Fecha o coste que no es fecha o número, incluidos los escritos como texto | La celda y el valor encontrado. Qué pasa con los demás proyectos: D-01 |
-| Celda vacía en una fila con datos | Pendiente de D-02 |
-| Identificador de proyecto repetido | El identificador. El PRD lo define como único. Qué pasa con los demás proyectos: D-01 |
+| Fecha o coste que no es fecha o número, incluidos los escritos como texto | La celda y el valor encontrado |
+| Celda vacía en una fila con datos | La celda y el nombre de la columna (D-02) |
+| Identificador de proyecto repetido | El identificador y la celda. El PRD lo define como único |
+| La hoja no tiene proyectos | "La hoja Proyectos no contiene proyectos" (D-03) |
 
 **Pruebas automáticas.** Una por cada fila de la tabla; comprueban el tipo de error, el archivo y el detalle del mensaje.
 **En pantalla.** Renombrar el Excel y abrir la aplicación: se ve el mensaje, no hay tabla y la ventana se cierra con normalidad.
@@ -82,11 +83,13 @@ La aplicación lee la copia que está junto al ejecutable. Una fila añadida en 
 
 **Límite.** Si cambian los datos de `docs/CLING-datos-ejemplo.xlsx`, hay que actualizar los valores esperados de la prueba de los seis proyectos.
 
-## 3. Decisiones pendientes
+## 3. Decisiones
 
-| ID | Pregunta | Propuesta | Afecta a | Estado |
+Pedro aceptó las cuatro propuestas el 15/12/2026. No queda ninguna pendiente.
+
+| ID | Pregunta | Decisión | Afecta a | Estado |
 |---|---|---|---|---|
-| D-01 | Si un proyecto tiene un dato no válido, ¿se bloquea toda la lista o se muestran los demás con un aviso? | Bloquear toda la lista e indicar la celda. Es lo más simple y nunca deja una lista incompleta | RF-03, RT-04 | Pendiente |
-| D-02 | ¿Puede un proyecto tener datos vacíos, por ejemplo sin fecha de entrega? | No: los seis son obligatorios y una celda vacía es un dato no válido. Hoy no hay ninguna | RF-01, RF-03, RT-04 | Pendiente |
-| D-03 | Si la hoja no tiene ningún proyecto, ¿se ve una tabla vacía o un mensaje? | Mensaje "La hoja Proyectos no contiene proyectos", con la ruta del archivo | RF-01, RF-03 | Pendiente |
-| D-04 | ¿Se puede ordenar la tabla pulsando la cabecera? | No: se mantiene el orden del Excel, porque el PRD no pide ordenar | RF-02 | Pendiente |
+| D-01 | Si un proyecto tiene un dato no válido, ¿se bloquea toda la lista o se muestran los demás con un aviso? | Bloquear toda la lista e indicar la celda. Es lo más simple y nunca deja una lista incompleta | RF-03, RT-04 | Decidida |
+| D-02 | ¿Puede un proyecto tener datos vacíos, por ejemplo sin fecha de entrega? | No: los seis son obligatorios y una celda vacía es un dato no válido. Hoy no hay ninguna | RF-01, RF-03, RT-04 | Decidida |
+| D-03 | Si la hoja no tiene ningún proyecto, ¿se ve una tabla vacía o un mensaje? | Mensaje "La hoja Proyectos no contiene proyectos", con la ruta del archivo | RF-01, RF-03 | Decidida |
+| D-04 | ¿Se puede ordenar la tabla pulsando la cabecera? | No: se mantiene el orden del Excel, porque el PRD no pide ordenar | RF-02 | Decidida |

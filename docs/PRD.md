@@ -1,6 +1,6 @@
 # PRD: visor de proyectos de ingeniería
 
-Versión 0.2 · 15/12/2026
+Versión 0.3 · 15/12/2026
 
 ## 1. Objetivo
 
@@ -33,6 +33,8 @@ Los dos Word describen el interior de un único producto, que por su descripció
 | Entrega prevista | Fecha | dd/mm/aaaa | 15/05/2027 |
 | Coste objetivo (€) | Número | Dos decimales y símbolo € | 18,00 € |
 
+Los seis datos son obligatorios. Una celda vacía en una fila con datos se trata como dato no válido.
+
 Las fases que aparecen en los datos son Diseño, Prototipo, Validación y Producción.
 
 ## 4. Requisitos
@@ -41,16 +43,18 @@ Las fases que aparecen en los datos son Diseño, Prototipo, Validación y Produc
 
 **RF-01. Cargar los proyectos al arrancar.** La aplicación lee la hoja `Proyectos` sin que el usuario tenga que hacer nada.
 - Con el Excel actual se cargan seis proyectos.
-- Si se añade una fila al Excel y se reinicia la aplicación, el proyecto nuevo aparece sin tocar el código.
+- Si se añade una fila al Excel que está junto al ejecutable y se reinicia la aplicación, el proyecto nuevo aparece sin tocar el código.
 
 **RF-02. Mostrar los proyectos en una tabla.** Hay una fila por proyecto y una columna por cada dato de la sección 3, en el mismo orden que el Excel.
 - Los seis datos de cada proyecto se ven en una sola ventana, sin abrir otra pantalla.
 - Los valores coinciden con los del Excel y siguen el formato de la sección 3.
+- Los proyectos aparecen en el orden del Excel y la tabla no se puede reordenar.
 - Ninguna celda se puede editar.
 
 **RF-03. Avisar si no se pueden leer los datos.** Si falta el archivo, falta la hoja `Proyectos` o su contenido no se puede interpretar, la aplicación muestra un mensaje que dice qué ha fallado y en qué archivo.
 - La aplicación no se cierra de forma inesperada.
-- No se muestra una lista parcial como si estuviera completa.
+- Si un dato no es válido, no se muestra ningún proyecto y el mensaje indica la celda.
+- Si la hoja no contiene ningún proyecto, se muestra un mensaje que lo indica.
 
 ### Técnicos
 
@@ -75,6 +79,9 @@ Las fases que aparecen en los datos son Diseño, Prototipo, Validación y Produc
 | Alcance de la visualización | Solo la lista de proyectos, sin pantalla de detalle |
 | Tecnología de la interfaz | WPF |
 | Ubicación del Excel | Junto al ejecutable, con el nombre actual y sin pantalla para elegir el archivo |
+| Dato no válido o vacío | Bloquea toda la lista y se indica la celda |
+| Hoja sin proyectos | Se muestra un mensaje, no una tabla vacía |
+| Orden de la tabla | El del Excel, sin opción de reordenar |
 
 ## 7. Cuándo está terminada
 
