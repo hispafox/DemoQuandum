@@ -1,0 +1,12 @@
+# .NET
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+
+# Archivos temporales de Office
+~$*
+
+# Ajustes personales de Claude Code
+.claude/settings.local.json
