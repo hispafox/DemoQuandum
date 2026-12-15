@@ -12,6 +12,6 @@ TestResults/
 .claude/settings.local.json
 
 # Datos del panel de agentes
-panel/estado.js
+panel/estado.js*
 panel/sesiones/
 panel/errores.log
