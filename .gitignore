@@ -10,3 +10,7 @@ TestResults/
 
 # Ajustes personales de Claude Code
 .claude/settings.local.json
+
+# Datos del panel de agentes
+panel/estado.*
+__pycache__/

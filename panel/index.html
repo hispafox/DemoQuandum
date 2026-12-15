@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Agentes en directo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#f3f4f6);--soft:light-dark(#5b5f66,#a5abb5);--rule:light-dark(#dcdee2,#2b313b);--field:light-dark(#f2f3f5,#171c24);
+--orquestador:light-dark(#111,#f3f4f6);--analista:light-dark(#8a3ffc,#b48cff);--planificador:light-dark(#b87700,#ffb400);--programador:light-dark(#0a5cff,#6b9dff);--verificador:light-dark(#00804a,#2fcf86);--probador:light-dark(#e6261f,#ff6f69)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Segoe UI Variable','Segoe UI',system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 56px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;color:var(--soft)}
+header b{color:var(--ink);font-weight:800}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.05;font-weight:800;margin:28px 0 8px;text-wrap:balance}
+#sub{font-size:18px;margin:0 0 28px;min-height:27px;overflow-wrap:anywhere}
+#aviso{background:var(--field);border-radius:8px;padding:10px 14px;margin:16px 0 0}
+select{max-width:100%}
+h2{font-size:22px;font-weight:800;margin:44px 0 12px}
+select,button{font:inherit;color:inherit;min-height:44px}
+select,.b{background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:0 14px;font-size:16px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--programador);outline-offset:2px}
+#map{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative;padding:0;margin:0}
+#map::before{content:"";position:absolute;top:25px;left:8.33%;right:8.33%;height:10px;background:var(--rule)}
+.st{background:none;border:0;padding:0 4px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;border-radius:10px}
+.st i{width:60px;height:60px;border-radius:50%;border:10px solid var(--c);background:var(--bg);display:grid;place-items:center;font:800 18px/1 'Segoe UI',sans-serif;font-style:normal}
+.st.on i{background:var(--c);color:var(--bg);animation:p 1.6s infinite}
+.st.off i{border-color:var(--rule);color:var(--soft)}
+.st strong{margin-top:10px;font-weight:800}.st small{font-size:14px;color:var(--soft);line-height:1.35}
+.st[aria-pressed=true]{background:var(--field)}
+@keyframes p{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}100%{box-shadow:0 0 0 20px transparent}}
+#ctl{display:flex;gap:14px;align-items:center;margin-top:24px}
+#t{flex:1;accent-color:var(--programador);height:44px}
+#live[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;height:36px;border-top:1px solid var(--rule)}
+.row:last-child{border-bottom:1px solid var(--rule)}
+.lane{position:relative;height:18px}.lane span{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px;min-width:3px}
+#now{font-size:14px;color:var(--soft);margin:8px 0 0}
+ol{list-style:none;margin:0;padding:0;max-height:520px;overflow-y:auto;border-top:3px solid var(--ink)}
+li{display:grid;grid-template-columns:76px 116px minmax(0,1fr);gap:0 12px;padding:9px 0;border-bottom:1px solid var(--rule)}
+li time{font-variant-numeric:tabular-nums;color:var(--soft)}li b{color:var(--c)}li span{overflow-wrap:anywhere}
+li.h span{font-weight:800}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px}
+@media(max-width:640px){#map{grid-template-columns:1fr;gap:2px}#map::before{top:30px;bottom:30px;left:31px;right:auto;width:10px;height:auto}
+.st{display:grid;grid-template-columns:72px 1fr;text-align:left;justify-items:start;padding:4px 6px;column-gap:8px}.st i{grid-row:1/3}.st strong{margin:6px 0 0}
+#ctl{flex-wrap:wrap}#t{flex:1 0 100%;order:-1}.row{grid-template-columns:104px minmax(0,1fr)}
+li{grid-template-columns:70px 1fr}li span{grid-column:1/3}}
+@media(prefers-reduced-motion:reduce){.st.on i{animation:none}}
+</style></head><body><main>
+<header><b>Agentes en directo</b><label>Ejecución <select id="run"></select></label></header>
+<p id="aviso" role="status" hidden></p><h1 id="h">Conectando…</h1><p id="sub"></p>
+<div id="map"></div>
+<div id="ctl"><button id="live" class="b" aria-pressed="true">En directo</button><input id="t" type="range" min="0" max="1000" value="1000" aria-label="Momento de la ejecución"><span id="clock"></span></div>
+<h2>Cuándo ha trabajado cada uno</h2><div id="gantt"></div><p id="now"></p>
+<div class="top"><h2 id="lh">Registro</h2><button id="all" class="b" hidden>Ver todos</button></div><ol id="log"></ol>
+</main><script>{
+const $=i=>document.getElementById(i),A=["orquestador","analista","planificador","programador","verificador","probador"],
+N=a=>a[0].toUpperCase()+a.slice(1),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),
+H=t=>new Date(t*1000).toLocaleTimeString("es-ES"),D=s=>s<60?`${Math.round(s)} s`:`${Math.floor(s/60)} min ${Math.round(s%60)} s`;
+let datos=[],run="",live=true,at=0,sel="",auto=true,ready=false;
+$("map").innerHTML=A.map(a=>`<button class="st off" id="st-${a}" style="--c:var(--${a})" aria-pressed="false"><i></i><strong>${N(a)}</strong><small></small></button>`).join("");
+$("gantt").innerHTML=A.map(a=>`<div class="row"><span>${N(a)}</span><div class="lane" id="ln-${a}" style="--c:var(--${a})"></div></div>`).join("");
+function events(){return (datos.find(e=>e.id===run)?.eventos||[]).filter(e=>A.includes(e[1]))}
+function spans(ev,a){const r=[];for(const e of ev)if(e[1]===a){if(e[2]==="inicio")r.push({s:e[0],x:e[3],n:0});else{const l=r.at(-1);if(!l)continue;if(e[2]==="accion"){l.n++;l.last=e[3]}if(e[2]==="fin"){l.e=e[0];l.res=e[3]}}}return r}
+function draw(){
+ const all=events();if(!all.length){if(ready){$("h").textContent="Todavía no hay actividad";$("sub").textContent="Aparecerá aquí cuando el orquestador empiece una tarea."}return}
+ const t0=all[0][0],over=all.some(e=>e[1]==="orquestador"&&e[2]==="fin"),now=over?all.at(-1)[0]:Math.max(Date.now()/1000,all.at(-1)[0]),T=live?now:t0+(now-t0)*at/1000,
+ ev=all.filter(e=>e[0]<=T),S=Object.fromEntries(A.map(a=>[a,spans(ev,a)])),open=a=>S[a].length&&!S[a].at(-1).e,
+ kid=A.slice(1).find(open),done=ev.some(e=>e[1]==="orquestador"&&e[2]==="fin");
+ const cur=kid||(open("orquestador")?"orquestador":"");
+ $("h").textContent=done?"El equipo ha terminado":cur?(cur==="orquestador"?"El orquestador decide el siguiente paso":`Trabaja el ${cur}`):"Sin nadie trabajando";
+ const tries=S.programador.length,c=cur&&S[cur].at(-1);
+ $("sub").textContent=done?`Duración: ${D(T-t0)}. ${tries} ${tries===1?"intento":"intentos"} de programación.`:c?`${c.last||c.x||"Empieza a trabajar"}${tries?` · Intento ${Math.min(tries,3)} de 3`:""}`:"";
+ for(const a of A){const b=$("st-"+a),s=S[a],l=s.at(-1),on=a===cur&&!done;
+  b.className="st"+(on?" on":l?"":" off");b.ariaPressed=sel===a;b.children[0].textContent=s.reduce((n,x)=>n+x.n,0)||"";
+  b.children[2].textContent=on?"Trabajando":!l?"Sin intervenir":!l.e?`Espera al ${kid}`:a==="orquestador"?"Terminado":l.res;
+  $("ln-"+a).innerHTML=s.map(x=>{const w=Math.max(now-t0,1);return `<span style="left:${(x.s-t0)/w*100}%;width:${((x.e||T)-x.s)/w*100}%" title="${esc(`${x.x} · ${D((x.e||T)-x.s)}`)}"></span>`}).join("")}
+ $("clock").textContent=H(T);if(live)$("t").value=1000;$("live").ariaPressed=live;
+ $("now").textContent=`De ${H(t0)} a ${H(now)}. ${over?"Ejecución terminada.":`Último dato recibido hace ${D(Math.max(0,Date.now()/1000-all.at(-1)[0]))}.`} El número de cada estación son sus acciones.`;
+ const L=ev.filter(e=>!sel||e[1]===sel),key=[run,sel,L.length].join();
+ $("lh").textContent=sel?`Registro del ${sel}`:"Registro";$("all").hidden=!sel;
+ if($("log").dataset.k!==key){$("log").dataset.k=key;$("log").innerHTML=L.slice(-300).reverse().map(e=>`<li class="${e[2]==="accion"?"":"h"}" style="--c:var(--${e[1]})"><time>${H(e[0])}</time><b>${N(e[1])}</b><span>${esc({inicio:"Empieza: ",commit:"Commit: "}[e[2]]||"")}${esc(e[3])}</span></li>`).join("")}
+}
+function runs(){if(auto||!datos.some(e=>e.id===run))run=datos[0]?.id||"";const k=datos.map(e=>e.id).join();
+ if($("run").dataset.k!==k){$("run").dataset.k=k;$("run").innerHTML=datos.map(e=>`<option value="${esc(e.id)}">${esc(`${new Date(e.inicio*1000).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"})} · ${e.encargo}`)}</option>`).join("")}$("run").value=run}
+for(const a of A)$("st-"+a).onclick=()=>{sel=sel===a?"":a;draw()};
+$("all").onclick=()=>{sel="";draw()};$("live").onclick=()=>{live=true;draw()};
+$("t").oninput=e=>{live=false;at=+e.target.value;draw()};
+$("run").onchange=e=>{run=e.target.value;auto=false;live=true;draw()};
+let visto=0,falla=false;
+function recibir(d){visto=d.actualizado;falla=false;ready=true;datos=d.ejecuciones;runs();if(live)draw();aviso()}
+window.recibir=recibir;
+function aviso(){const s=Date.now()/1000-visto,m=!visto?(falla?"No hay datos. Ejecuta panel.py y la página se actualizará sola.":""):s>15?`Datos parados desde las ${H(visto)}. Para verlo en directo, ejecuta panel.py.`:"";
+ $("aviso").textContent=m;$("aviso").hidden=!m;if(!visto&&falla){$("h").textContent="Esperando datos"}}
+function pedir(){const s=document.createElement("script");s.src="estado.js?"+Date.now();s.onload=()=>s.remove();s.onerror=()=>{s.remove();falla=true;aviso()};document.head.append(s)}
+pedir();setInterval(pedir,2000);setInterval(()=>{if(live)draw();aviso()},1000);
+}</script></body></html>
