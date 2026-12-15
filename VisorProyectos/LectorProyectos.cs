@@ -7,6 +7,7 @@ namespace VisorProyectos;
 public static class LectorProyectos
 {
     private const string NombreHoja = "Proyectos";
+    private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-ES");
 
     public static IReadOnlyList<Proyecto> Leer(string ruta)
     {
@@ -31,8 +32,8 @@ public static class LectorProyectos
             .Where(fila => columnas.Any(columna => !EstaVacia(fila.Cell(columna))))
             .Select(fila => new Proyecto(
                 Identificador(fila),
-                Dato(fila, producto).GetString(),
-                Dato(fila, fase).GetString(),
+                Texto(Dato(fila, producto)),
+                Texto(Dato(fila, fase)),
                 Fecha(fila, inicio),
                 Fecha(fila, entregaPrevista),
                 Coste(fila)))
@@ -43,7 +44,7 @@ public static class LectorProyectos
         LecturaProyectosException Error(string fallo) => new(fallo, ruta);
 
         int Columna(string cabecera) =>
-            hoja.Row(1).CellsUsed().FirstOrDefault(celda => celda.GetString() == cabecera)?.Address.ColumnNumber
+            hoja.Row(1).CellsUsed().FirstOrDefault(celda => Texto(celda) == cabecera)?.Address.ColumnNumber
                 ?? throw Error($"Falta la columna «{cabecera}» en la hoja {NombreHoja}");
 
         IXLCell Dato(IXLRow fila, int columna)
@@ -57,7 +58,7 @@ public static class LectorProyectos
         string Identificador(IXLRow fila)
         {
             var celda = Dato(fila, identificador);
-            var valor = celda.GetString();
+            var valor = Texto(celda);
             return identificadores.Add(valor)
                 ? valor
                 : throw Error($"El identificador de proyecto «{valor}» de la celda {celda.Address} está repetido");
@@ -66,7 +67,7 @@ public static class LectorProyectos
         DateTime Fecha(IXLRow fila, int columna)
         {
             var celda = Dato(fila, columna);
-            return celda.Value.IsDateTime ? celda.GetDateTime() : throw NoValido(celda, "una fecha");
+            return celda.Value.IsDateTime && !EsFechaUHoraImposible(celda.Value) ? celda.GetDateTime() : throw NoValido(celda, "una fecha");
         }
 
         decimal Coste(IXLRow fila)
@@ -76,10 +77,28 @@ public static class LectorProyectos
         }
 
         LecturaProyectosException NoValido(IXLCell celda, string esperado) =>
-            Error($"El valor «{celda.Value.ToString(CultureInfo.GetCultureInfo("es-ES"))}» de la celda {celda.Address} no es {esperado}");
+            Error($"El valor «{Texto(celda)}» de la celda {celda.Address} no es {esperado}");
     }
 
-    private static bool EstaVacia(IXLCell celda) => string.IsNullOrWhiteSpace(celda.GetString());
+    private static bool EstaVacia(IXLCell celda) => string.IsNullOrWhiteSpace(Texto(celda));
+
+    private static string Texto(IXLCell celda) => EsFechaUHoraImposible(celda.Value)
+        ? celda.Value.GetUnifiedNumber().ToString(Cultura)
+        : celda.Value.ToString(Cultura);
+
+    // ClosedXML da por fecha u hora cualquier número con ese formato, aunque .NET no pueda representarlo, y falla al convertirlo.
+    private static bool EsFechaUHoraImposible(XLCellValue valor)
+    {
+        try
+        {
+            _ = valor.ToString(Cultura);
+            return false;
+        }
+        catch (Exception causa) when (causa is ArgumentException or OverflowException)
+        {
+            return true;
+        }
+    }
 
     private static XLWorkbook Abrir(string ruta)
     {

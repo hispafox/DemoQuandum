@@ -106,6 +106,46 @@ public sealed class ErroresDeLecturaTests : IDisposable
         ComprobarError("El valor «5/6/2026 0:00:00» de la celda F3 no es un número");
     }
 
+    // Excel admite estos números en una celda con formato de fecha u hora, pero .NET no puede convertirlos.
+    [Theory]
+    [InlineData("D3", 20260605, "dd/mm/yyyy", "una fecha")]
+    [InlineData("E3", 5062026, "dd/mm/yyyy", "una fecha")]
+    [InlineData("E3", 2958466, "dd/mm/yyyy", "una fecha")]
+    [InlineData("D3", -657436, "dd/mm/yyyy", "una fecha")]
+    [InlineData("D3", 20260605, "[h]:mm", "una fecha")]
+    [InlineData("F3", 20260605, "dd/mm/yyyy", "un número")]
+    [InlineData("F3", 20260605, "[h]:mm:ss", "un número")]
+    public void FechaImposible(string celda, int valor, string formato, string esperado)
+    {
+        CrearExcel(hoja => PonerNumero(hoja.Cell(celda), valor, formato));
+
+        ComprobarError($"El valor «{valor}» de la celda {celda} no es {esperado}");
+    }
+
+    [Fact]
+    public void UnaFechaImposibleEnUnaColumnaDeMasSeIgnora()
+    {
+        CrearExcel(hoja =>
+        {
+            // Va delante para que el lector pase por su cabecera al buscar las demás.
+            hoja.Column(1).InsertColumnsBefore(1);
+            foreach (var celda in new[] { "A1", "A3", "A4" })
+            {
+                PonerNumero(hoja.Cell(celda), 20260605, "dd/mm/yyyy");
+            }
+        });
+
+        Assert.Equal(["P-201", "P-202"], LectorProyectos.Leer(Ruta).Select(proyecto => proyecto.Identificador));
+    }
+
+    [Fact]
+    public void UnaFechaImposibleEnUnaColumnaDeTextoSeLeeComoSuNumero()
+    {
+        CrearExcel(hoja => PonerNumero(hoja.Cell("B3"), 20260605, "dd/mm/yyyy"));
+
+        Assert.Equal("20260605", LectorProyectos.Leer(Ruta)[1].Producto);
+    }
+
     [Theory]
     [InlineData("A3", "Proyecto")]
     [InlineData("B3", "Producto")]
@@ -184,6 +224,12 @@ public sealed class ErroresDeLecturaTests : IDisposable
         var error = Assert.Throws<LecturaProyectosException>(() => LectorProyectos.Leer(ruta));
 
         Assert.Equal($"{fallo}.{Environment.NewLine}Archivo: {ruta}", error.Message);
+    }
+
+    private static void PonerNumero(IXLCell celda, int valor, string formato)
+    {
+        celda.Value = valor;
+        celda.Style.NumberFormat.Format = formato;
     }
 
     // Parte de un Excel válido con dos proyectos, en las filas 2 y 3, para que cada prueba introduzca un solo fallo.
