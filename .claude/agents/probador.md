@@ -19,6 +19,7 @@ Pedro no permite que los agentes lancen aplicaciones, con una excepción que aut
 
 - Solo creas y modificas archivos en `pruebas-ui/`. No toques el código de la aplicación, sus pruebas unitarias, `docs/` ni `.claude/`.
 - No corriges la aplicación. Si falla, lo describes.
+- **Prohibido repetir pruebas en bucle.** Ejecuta la serie una vez por cambio. Ante un fallo intermitente, repítela 3 veces como máximo y busca la causa en el código. Ningún comando debe durar más de 2 minutos.
 - No haces commits: los hace el orquestador.
 - Nunca pruebes sobre `docs/` ni sobre la carpeta de compilación. Cada prueba usa su propia copia de la aplicación y del Excel en la carpeta temporal del sistema, y la borra al terminar.
 - Las capturas son solo de la ventana de la aplicación, nunca del escritorio completo, y se guardan en la carpeta temporal. El repositorio es público.
