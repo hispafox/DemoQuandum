@@ -27,9 +27,7 @@ public abstract class VisorAbierto : IDisposable
             PrepararExcel(RutaExcel);
             _proceso = Process.Start(new ProcessStartInfo(Path.Combine(_carpeta, "VisorProyectos.exe")) { UseShellExecute = false })!;
             Ventana = Esperar(BuscarVentana, "la ventana principal");
-            Tabla = Esperar(() => Ventana.FindFirstDescendant("TablaProyectos"), "la tabla TablaProyectos");
-            Esperar(() => Tabla.FindFirstDescendant(c => c.ByControlType(ControlType.DataItem)), "alguna fila en la tabla");
-            Capturar("T-05-al-abrir-" + GetType().Name);
+            EsperarContenido();
         }
         catch
         {
@@ -44,7 +42,7 @@ public abstract class VisorAbierto : IDisposable
 
     public Window Ventana { get; } = null!;
 
-    public AutomationElement Tabla { get; } = null!;
+    public AutomationElement Tabla { get; private set; } = null!;
 
     public int VentanasAbiertas => VentanasDelProceso().Length;
 
@@ -61,8 +59,18 @@ public abstract class VisorAbierto : IDisposable
         }
     }
 
+    protected Process Proceso => _proceso!;
+
     protected virtual void PrepararExcel(string ruta)
     {
+    }
+
+    /// <summary>Por defecto espera la tabla con filas; en los casos de error aparece el mensaje en su lugar.</summary>
+    protected virtual void EsperarContenido()
+    {
+        Tabla = Esperar(() => Ventana.FindFirstDescendant("TablaProyectos"), "la tabla TablaProyectos");
+        Esperar(() => Tabla.FindFirstDescendant(c => c.ByControlType(ControlType.DataItem)), "alguna fila en la tabla");
+        Capturar("T-05-al-abrir-" + GetType().Name);
     }
 
     public AutomationElement[] Cabeceras() =>
