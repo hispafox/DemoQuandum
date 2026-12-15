@@ -1,0 +1,7 @@
+<Window x:Class="VisorProyectos.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Visor de proyectos" Height="450" Width="800">
+    <Grid>
+    </Grid>
+</Window>
