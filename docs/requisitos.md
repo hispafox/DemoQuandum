@@ -87,7 +87,7 @@ cd DemoQuandum
 - **Visor:** `dotnet run --project VisorProyectos`
 - **Pruebas del visor:** `dotnet test`
 - **Agentes:** ejecuta `claude` y escribe «Usa el agente orquestador para desarrollar la siguiente tarea». Hay más ejemplos en [agentes.md](agentes.md).
-- **Panel:** abre `panel/index.html` en el navegador. En una copia recién clonada aparece sin sesiones, porque no se suben al repositorio.
+- **Panel:** abre `panel/index.html` en el navegador. Incluye las seis sesiones grabadas con las que se desarrolló el visor; pulsa «Reproducir» para verlas.
 
 ## 6. Qué no hace falta
 

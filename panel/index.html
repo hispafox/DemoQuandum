@@ -113,11 +113,13 @@ setInterval(()=>{if(!play)return;const n=performance.now();at=Math.min(1000,at+(
 $("t").oninput=e=>{live=false;play=false;at=+e.target.value;draw()};
 $("run").onchange=e=>{run=e.target.value;auto=false;live=true;play=false;draw()};
 let visto=0,falla=false;
-function recibir(d){visto=d.actualizado;falla=false;ready=true;datos=d.ejecuciones.sort((a,b)=>b.inicio-a.inicio);runs();if(live)draw();aviso()}
-window.recibir=recibir;
+let propias=[],grabadas=[];
+function mostrar(){datos=[...new Map([...grabadas,...propias].map(e=>[e.id,e])).values()].sort((a,b)=>b.inicio-a.inicio);ready=true;runs();if(live)draw();aviso()}
+window.recibir=d=>{visto=d.actualizado;falla=false;propias=d.ejecuciones;mostrar()};
+window.ejemplos=l=>{grabadas=l;mostrar()};
 function aviso(){const e=datos.find(x=>x.id===run),u=e&&!e.fin?Date.now()/1000-e.eventos.at(-1)[0]:0,
- m=!visto&&falla?"Las sesiones aparecerán aquí solas cuando trabaje el orquestador.":u>900?`Sin actividad desde hace ${D(u)}. Es posible que esta ejecución se haya interrumpido.`:"";
- $("aviso").textContent=m;$("aviso").hidden=!m;if(!visto&&falla)$("h").textContent="Todavía no hay sesiones"}
+ m=!datos.length&&falla?"Las sesiones aparecerán aquí solas cuando trabaje el orquestador.":u>900?`Sin actividad desde hace ${D(u)}. Es posible que esta ejecución se haya interrumpido.`:"";
+ $("aviso").textContent=m;$("aviso").hidden=!m;if(!datos.length&&falla)$("h").textContent="Todavía no hay sesiones"}
 function pedir(){const s=document.createElement("script");s.src="estado.js?"+Date.now();s.onload=()=>s.remove();s.onerror=()=>{s.remove();falla=true;aviso()};document.head.append(s)}
 pedir();setInterval(pedir,2000);setInterval(()=>{if(live)draw();aviso()},1000);
-}</script></body></html>
+}</script><script src="ejemplos.js"></script></body></html>
