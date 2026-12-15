@@ -37,7 +37,8 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--programador);outlin
 #ejes small{position:absolute;bottom:0;transform:translateX(-50%);font-size:13px;line-height:18px;color:var(--soft);font-variant-numeric:tabular-nums}
 .row{display:grid;grid-template-columns:var(--col) minmax(0,1fr);align-items:center;height:36px;border-top:1px solid var(--rule)}
 .row:last-of-type{border-bottom:1px solid var(--rule)}
-.lane{position:relative;height:18px}.lane span{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px;min-width:3px}
+.lane{position:relative;height:22px}.lane em{position:absolute;top:0;font:600 13px/22px 'Segoe UI',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}.lane em.d{color:var(--bg)}
+.lane span{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px;min-width:3px}
 .ta{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;border-top:1px solid var(--rule)}.ta:last-child{border-bottom:1px solid var(--rule)}
 .ta b{font-weight:800}.ta span{overflow-wrap:anywhere}.ta strong{font-weight:800;text-align:right}
 #now{font-size:14px;color:var(--soft);margin:8px 0 0}
@@ -80,7 +81,7 @@ function draw(){
  for(const a of A){const b=$("st-"+a),s=S[a],l=s.at(-1),on=a===cur&&!done;
   b.className="st"+(on?" on":l?"":" off");b.ariaPressed=sel===a;b.children[0].textContent=s.reduce((n,x)=>n+x.n,0)||"";
   b.children[2].textContent=on?"Trabajando":!l?"Sin intervenir":!l.e?`Espera al ${kid}`:a==="orquestador"?"Terminado":l.res;
-  $("ln-"+a).innerHTML=s.map(x=>{const w=Math.max(now-t0,1);return `<span style="left:${(x.s-t0)/w*100}%;width:${((x.e||T)-x.s)/w*100}%" title="${esc(`${x.x} · ${D((x.e||T)-x.s)}`)}"></span>`}).join("")}
+  $("ln-"+a).innerHTML=franjas(s,t0,now,T,$("ln-"+a).clientWidth)}
  const ses=datos.find(e=>e.id===run),ok=r=>/^(CUMPLE|PASA)$/.test(r);
  $("tareas").innerHTML=(ses.tareas||[]).map(t=>`<div class="ta"><b>${esc(t.id)}</b><span>${esc(t.titulo||"Todavía sin commit")} · ${t.intentos} ${t.intentos===1?"intento":"intentos"}</span><strong style="color:var(--${!t.resultado?"soft":ok(t.resultado)?"verificador":"probador"})">${esc(t.resultado||"En curso")}</strong></div>`).join("")||"Ninguna todavía.";
  $("play").textContent=play?"Pausa":"Reproducir";$("live").textContent=over?"Ir al final":"En directo";
@@ -92,6 +93,12 @@ function draw(){
  $("lh").textContent=sel?`Registro del ${sel}`:"Registro";$("all").hidden=!sel;
  if($("log").dataset.k!==key){$("log").dataset.k=key;$("log").innerHTML=L.slice(-300).reverse().map(e=>`<li class="${e[2]==="accion"?"":"h"}" style="--c:var(--${e[1]})"><time>${H(e[0])}</time><b>${N(e[1])}</b><span>${esc({inicio:"Empieza: ",commit:"Commit: "}[e[2]]||"")}${esc(e[3])}</span></li>`).join("")}
 }
+function franjas(s,t0,now,T,W){
+ const d=Math.max(now-t0,1),px=t=>(t-t0)/d*W;
+ return s.map((x,i)=>{const fin=x.e||T,a=px(x.s),b=px(fin),txt=D(fin-x.s),an=txt.length*7.2+12,
+  sig=s[i+1]?px(s[i+1].s):W,ant=i?px(s[i-1].e||s[i-1].s):0,
+  em=b-a>=an?`<em class="d" style="left:calc(${a/W*100}% + 6px)">`:sig-b>=an?`<em style="left:calc(${b/W*100}% + 6px)">`:a-ant>=an?`<em style="right:calc(${100-a/W*100}% + 6px)">`:"";
+  return `<span style="left:${a/W*100}%;width:${(b-a)/W*100}%" title="${esc(`${x.x} · ${txt}`)}"></span>${em?em+txt+"</em>":""}`}).join("")}
 function ejes(t0,now){
  const w=$("ejes").clientWidth,d=Math.max(now-t0,1),paso=[...(d<180?[15,30]:[]),60,120,300,600,900,1800,3600,7200,14400].find(s=>d/s*64<=w)||28800;
  let h="";for(let t=Math.ceil(t0/paso)*paso;t<=now;t+=paso){const x=(t-t0)/d;
