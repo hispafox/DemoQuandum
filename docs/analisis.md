@@ -34,14 +34,14 @@ No hacen falta más capas: hay una ventana, una fuente y ninguna escritura.
 | Caso | Comportamiento |
 |---|---|
 | El Excel está abierto en Excel | Se carga la última versión guardada |
-| Filas totalmente vacías, en medio o al final | Se ignoran |
+| Filas sin ninguno de los seis datos, en medio o al final, aunque tengan texto en una columna de más | Se ignoran: no cuentan como filas con datos |
 | Columnas en otro orden, o columnas de más | Se leen las seis esperadas; las demás se ignoran |
 | Fase distinta de las cuatro conocidas | Se muestra tal cual: el PRD no las define como lista cerrada |
 | La hoja solo tiene cabeceras | Mensaje de error, en RF-03 (D-03) |
 
 La aplicación lee la copia que está junto al ejecutable. Una fila añadida en `docs` no aparece hasta volver a compilar.
 
-**Pruebas automáticas.** El Excel real da seis proyectos, con todos sus datos iguales a los esperados. Con una fila más salen siete. Se ignoran las filas vacías. Se carga con el archivo abierto por otro proceso. El contenido del archivo es idéntico antes y después de leerlo.
+**Pruebas automáticas.** El Excel real da seis proyectos, con todos sus datos iguales a los esperados. Con una fila más salen siete. Se ignoran las filas vacías y las que solo tienen texto en una columna de más. Se carga con el archivo abierto por otro proceso. El contenido del archivo es idéntico antes y después de leerlo.
 **En pantalla.** Al abrir la aplicación aparecen los seis proyectos sin hacer nada.
 
 ### RF-02. Mostrar los proyectos en una tabla
